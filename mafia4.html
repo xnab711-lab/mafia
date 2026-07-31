@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>لعبة المافيا</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&family=Tajawal:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0a0d16;
+    --bg2:#11162400;
+    --panel:#141a29;
+    --panel2:#1b2235;
+    --border:#2a3348;
+    --ink:#e9e4d6;
+    --ink-dim:#9aa2b8;
+    --amber:#e8a33d;
+    --amber-dim:#c98a2c;
+    --blood:#c1443c;
+    --mafia:#8b3a62;
+    --doctor:#2e8f76;
+    --oldman:#c99b3e;
+    --citizen:#3f6bc7;
+    --good:#3fae6a;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(ellipse at 50% -10%, #1b2440 0%, transparent 55%),
+      radial-gradient(ellipse at 90% 100%, #1a1220 0%, transparent 50%),
+      var(--bg);
+    color:var(--ink);
+    font-family:'Tajawal',sans-serif;
+    min-height:100vh;
+    padding:0;
+    overflow-x:hidden;
+  }
+  .display{font-family:'Almarai',sans-serif;}
+  #app{max-width:640px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;padding:18px 16px 40px;}
+
+  /* Lantern signature element */
+  .lantern-wrap{display:flex;flex-direction:column;align-items:center;margin:10px 0 22px;user-select:none;}
+  .lantern{width:64px;height:64px;position:relative;display:flex;align-items:center;justify-content:center;}
+  .lantern .orb{
+    width:46px;height:46px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, #fff3d0, var(--amber) 55%, var(--amber-dim) 100%);
+    box-shadow:0 0 24px 6px rgba(232,163,61,.55), 0 0 60px 18px rgba(232,163,61,.15);
+    transition:all .8s ease;
+    animation:flicker 3.4s ease-in-out infinite;
+  }
+  .lantern.night .orb{
+    background:radial-gradient(circle at 35% 30%, #cfd6ff, #6d78c9 55%, #333c68 100%);
+    box-shadow:0 0 22px 6px rgba(109,120,201,.5), 0 0 55px 18px rgba(109,120,201,.15);
+  }
+  @keyframes flicker{0%,100%{opacity:1;transform:scale(1);}50%{opacity:.88;transform:scale(.97);}}
+  .lantern-label{font-family:'Almarai',sans-serif;font-weight:800;letter-spacing:.5px;color:var(--ink-dim);font-size:13px;margin-top:8px;}
+
+  h1,h2,h3{font-family:'Almarai',sans-serif;margin:0;}
+  .title{font-size:26px;font-weight:800;text-align:center;color:var(--ink);}
+  .subtitle{text-align:center;color:var(--ink-dim);font-size:14px;margin-top:6px;}
+
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:18px;margin-bottom:14px;}
+  .field{margin-bottom:14px;}
+  label{display:block;font-size:13px;color:var(--ink-dim);margin-bottom:6px;}
+  input[type=text],input[type=password],input[type=number],select{
+    width:100%;padding:12px 14px;border-radius:10px;border:1px solid var(--border);
+    background:var(--panel2);color:var(--ink);font-family:'Tajawal';font-size:15px;outline:none;
+  }
+  input:focus,select:focus{border-color:var(--amber);}
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    background:var(--amber);color:#1a1204;border:none;border-radius:12px;
+    padding:13px 18px;font-family:'Almarai';font-weight:800;font-size:15px;
+    cursor:pointer;width:100%;transition:transform .12s,filter .12s;
+  }
+  .btn:active{transform:scale(.97);}
+  .btn:disabled{filter:grayscale(.6);opacity:.5;cursor:not-allowed;}
+  .btn.secondary{background:transparent;border:1px solid var(--border);color:var(--ink);}
+  .btn.danger{background:var(--blood);color:#fff;}
+  .btn.small{padding:9px 12px;font-size:13px;width:auto;}
+  .row{display:flex;gap:10px;}
+  .row>*{flex:1;}
+
+  .code-box{font-family:'Almarai';font-weight:800;font-size:30px;letter-spacing:8px;text-align:center;
+    background:var(--panel2);border:1px dashed var(--amber-dim);border-radius:12px;padding:14px;color:var(--amber);}
+
+  .player-list{display:flex;flex-direction:column;gap:8px;}
+  .player-row{display:flex;align-items:center;justify-content:space-between;background:var(--panel2);
+    border:1px solid var(--border);border-radius:10px;padding:10px 14px;}
+  .pill{font-size:12px;background:var(--panel);border:1px solid var(--border);border-radius:20px;padding:3px 10px;color:var(--ink-dim);}
+  .dead{opacity:.4;text-decoration:line-through;}
+
+  .vote-btn{
+    display:flex;align-items:center;justify-content:space-between;
+    width:100%;background:var(--panel2);border:1px solid var(--border);border-radius:12px;
+    padding:13px 16px;color:var(--ink);font-family:'Tajawal';font-size:15px;margin-bottom:9px;cursor:pointer;
+    transition:all .15s;
+  }
+  .vote-btn:hover:not(:disabled){border-color:var(--amber);}
+  .vote-btn:disabled{opacity:.45;cursor:not-allowed;}
+  .vote-btn.chosen{border-color:var(--amber);background:#2a2313;}
+  .count-badge{background:var(--blood);color:#fff;border-radius:50%;min-width:24px;height:24px;
+    display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;}
+
+  .role-card{border-radius:20px;padding:28px 20px;text-align:center;color:#fff;
+    box-shadow:0 10px 40px rgba(0,0,0,.5);position:relative;overflow:hidden;}
+  .role-card .role-name{font-family:'Almarai';font-weight:800;font-size:26px;margin-bottom:10px;}
+  .role-card .role-desc{font-size:14.5px;line-height:1.9;opacity:.95;}
+  .role-icon{font-size:46px;margin-bottom:6px;}
+
+  .banner{border-radius:14px;padding:16px;text-align:center;margin-bottom:14px;font-family:'Almarai';font-weight:700;}
+  .banner.kill{background:linear-gradient(135deg,#2a0f0f,#1a0a0a);border:1px solid var(--blood);color:#ffb3ac;}
+  .banner.save{background:linear-gradient(135deg,#0e2620,#0a1a16);border:1px solid var(--doctor);color:#9df0d6;}
+  .banner.info{background:var(--panel2);border:1px solid var(--border);color:var(--ink-dim);font-weight:400;}
+
+  .timer{font-family:'Almarai';font-weight:800;font-size:32px;text-align:center;color:var(--amber);letter-spacing:2px;}
+  .waiting{text-align:center;color:var(--ink-dim);padding:30px 10px;font-size:15px;}
+  .spinner{width:34px;height:34px;border:3px solid var(--border);border-top-color:var(--amber);
+    border-radius:50%;animation:spin 1s linear infinite;margin:0 auto 14px;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+
+  .stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .stat-box{background:var(--panel2);border:1px solid var(--border);border-radius:12px;padding:12px;text-align:center;}
+  .stat-box .num{font-family:'Almarai';font-weight:800;font-size:22px;color:var(--amber);}
+  .stat-box .lab{font-size:12px;color:var(--ink-dim);margin-top:2px;}
+
+  .toggle-row{display:flex;align-items:center;justify-content:space-between;background:var(--panel2);
+    border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:12px;}
+  .switch{width:46px;height:26px;border-radius:20px;background:var(--border);position:relative;cursor:pointer;flex-shrink:0;transition:.2s;}
+  .switch.on{background:var(--amber);}
+  .switch .knob{width:20px;height:20px;border-radius:50%;background:#fff;position:absolute;top:3px;right:3px;transition:.2s;}
+  .switch.on .knob{right:23px;}
+
+  .errmsg{color:var(--blood);font-size:13px;text-align:center;margin-top:8px;min-height:16px;}
+  .center{text-align:center;}
+  .muted{color:var(--ink-dim);font-size:13px;}
+  .divider{height:1px;background:var(--border);margin:16px 0;}
+  .tag{display:inline-block;font-size:11px;padding:3px 9px;border-radius:20px;margin-inline-start:6px;font-weight:700;}
+  .link-btn{background:none;border:none;color:var(--amber);font-family:'Tajawal';font-size:14px;cursor:pointer;text-decoration:underline;padding:8px;}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+/* ===================== Storage helpers ===================== */
+async function sset(key, value){
+  try{ return await window.storage.set(key, JSON.stringify(value), true); }
+  catch(e){ console.error('storage set fail', key, e); return null; }
+}
+async function sget(key){
+  try{
+    const r = await window.storage.get(key, true);
+    return r ? JSON.parse(r.value) : null;
+  }catch(e){ return null; }
+}
+async function slist(prefix){
+  try{ const r = await window.storage.list(prefix, true); return r ? r.keys : []; }
+  catch(e){ return []; }
+}
+
+function uid(){ return Math.random().toString(36).slice(2,10); }
+function code4(){
+  const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let c=''; for(let i=0;i<5;i++) c+=chars[Math.floor(Math.random()*chars.length)];
+  return c;
+}
+const K = {
+  session:(code)=>`mafia:${code}:session`,
+  ready:(code,round,pid)=>`mafia:${code}:ready:${round}:${pid}`,
+  oldman:(code,round)=>`mafia:${code}:oldman:${round}`,
+  doctor:(code,round)=>`mafia:${code}:doctor:${round}`,
+  mafiavote:(code,round,pid)=>`mafia:${code}:mvote:${round}:${pid}`,
+  dayvote:(code,round,pid)=>`mafia:${code}:dvote:${round}:${pid}`,
+};
+
+const ROLES = {
+  mafia:{name:'المافيا', icon:'🗡️', color:'linear-gradient(160deg,#3a1530,#6e2450)',
+    desc:'مهمتك القضاء على المواطنين ليلاً دون أن تُكشف. اتفق مع زملائك في العصابة كل ليلة على ضحية واحدة.'},
+  doctor:{name:'الدكتور', icon:'⚕️', color:'linear-gradient(160deg,#0d3b30,#146652)',
+    desc:'مهمتك حماية أحد اللاعبين كل ليلة من محاولة الاغتيال. لا يمكنك حماية نفس الشخص في جولتين متتاليتين.'},
+  oldman:{name:'الشايب', icon:'🧓', color:'linear-gradient(160deg,#3a2a08,#6b4d12)',
+    desc:'كل ليلة تسأل عن شخص واحد لتعرف إن كان من المافيا أم لا. أنت لا تشارك في القتل ولا الحماية.'},
+  citizen:{name:'مواطن', icon:'👤', color:'linear-gradient(160deg,#0c1f45,#1c3d80)',
+    desc:'لا تملك أي قدرة خاصة. اعتمد على ملاحظتك ونقاشك مع البقية لكشف المافيا والتصويت لإخراجهم.'},
+};
+
+/* ===================== Client state ===================== */
+let C = {
+  screen:'landing', // landing, create, join, lobby, game
+  name:'', password:'',
+  code:null, myId:null, isHost:false,
+  session:null,
+  err:'',
+  local:{ dismissedCard:0, submitted:{} }, // submitted[`o${r}`]=true etc
+  busy:false,
+};
+
+let pollTimer=null, hostTimer=null, tickTimer=null;
+
+function setScreen(s,err){ C.screen=s; C.err=err||''; render(); }
+
+/* ===================== Session creation / join ===================== */
+async function createSession(settings){
+  const code = code4();
+  const hostId = uid();
+  const session = {
+    code, hostId,
+    status:'lobby', // lobby, night, day-reveal, voting, ended
+    round:0,
+    settings,
+    players:[{id:hostId, name:C.name, password:C.password, role:null, alive:true, isHost:true}],
+    night:null,
+    votes:{},
+    voteDeadline:0,
+    dayRevealUntil:0,
+    stats:{doctor:{success:0,fail:0}, oldman:{success:0,fail:0}, mafia:{success:0,fail:0}, citizens:{correct:0,wrong:0}},
+    log:[],
+    lastProtected:{},
+    winner:null,
+    createdAt:Date.now(),
+  };
+  await sset(K.session(code), session);
+  C.code=code; C.myId=hostId; C.isHost=true; C.session=session;
+  startPolling(); startHostEngine();
+  setScreen('lobby');
+}
+
+async function joinSession(code){
+  code = code.trim().toUpperCase();
+  const s = await sget(K.session(code));
+  if(!s){ setScreen('join','لم يتم العثور على جلسة بهذا الكود'); return; }
+  if(s.status!=='lobby'){ setScreen('join','الجلسة بدأت بالفعل، لا يمكن الانضمام الآن'); return; }
+  if(s.players.length>=s.settings.totalPlayers){ setScreen('join','الجلسة مكتملة العدد'); return; }
+  if(s.players.some(p=>p.name===C.name)){ setScreen('join','هذا الاسم مستخدم بالفعل في الجلسة، اختر اسمًا آخر'); return; }
+  const myId = uid();
+  s.players.push({id:myId, name:C.name, password:C.password, role:null, alive:true, isHost:false});
+  await sset(K.session(code), s);
+  C.code=code; C.myId=myId; C.isHost=false; C.session=s;
+  startPolling();
+  setScreen('lobby');
+}
+
+function startPolling(){
+  stopPolling();
+  pollTimer = setInterval(async ()=>{
+    if(!C.code) return;
+    const s = await sget(K.session(C.code));
+    if(s){ C.session=s; render(); }
+  }, 1800);
+}
+function stopPolling(){ if(pollTimer) clearInterval(pollTimer); pollTimer=null; }
+
+function startHostEngine(){
+  stopHostEngine();
+  hostTimer = setInterval(hostTick, 1600);
+}
+function stopHostEngine(){ if(hostTimer) clearInterval(hostTimer); hostTimer=null; }
+
+/* ===================== Game start / role assignment ===================== */
+async function startGame(){
+  const s = C.session;
+  const st = s.settings;
+  let ids = s.players.map(p=>p.id);
+  // shuffle
+  for(let i=ids.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [ids[i],ids[j]]=[ids[j],ids[i]]; }
+  const roleAssign = {};
+  let idx=0;
+  for(let i=0;i<st.mafiaCount;i++) roleAssign[ids[idx++]]='mafia';
+  if(st.includeDoctor) roleAssign[ids[idx++]]='doctor';
+  if(st.includeOldMan) roleAssign[ids[idx++]]='oldman';
+  while(idx<ids.length) roleAssign[ids[idx++]]='citizen';
+  s.players.forEach(p=>{ p.role=roleAssign[p.id]; p.alive=true; });
+  s.round=1;
+  s.status='night';
+  s.night = newNightObj();
+  await sset(K.session(s.code), s);
+  C.session=s; render();
+}
+function newNightObj(){
+  return { subphase:'oldman', oldman:null, doctorProtect:null, mafiaVotes:{}, mafiaTarget:null, victimId:null, saved:null };
+}
+
+/* ===================== Host engine tick ===================== */
+async function hostTick(){
+  if(!C.isHost || !C.code) return;
+  const s = await sget(K.session(C.code));
+  if(!s) return;
+  let changed=false;
+
+  if(s.status==='night'){
+    const n = s.night;
+    const alive = s.players.filter(p=>p.alive);
+    const oldman = alive.find(p=>p.role==='oldman');
+    const doctor = alive.find(p=>p.role==='doctor');
+    const mafiaAlive = alive.filter(p=>p.role==='mafia');
+
+    if(n.subphase==='oldman'){
+      if(!s.settings.includeOldMan || !oldman){ n.subphase='doctor'; changed=true; }
+      else{
+        const act = await sget(K.oldman(s.code, s.round));
+        if(act && !n.oldman){
+          const target = s.players.find(p=>p.id===act.targetId);
+          const answer = target ? target.role==='mafia' : false;
+          n.oldman = {targetId:act.targetId, answer};
+          if(answer) s.stats.oldman.success++; else s.stats.oldman.fail++;
+          n.subphase='doctor'; changed=true;
+        }
+      }
+    }
+    else if(n.subphase==='doctor'){
+      if(!doctor){ n.subphase='mafia'; changed=true; }
+      else{
+        const act = await sget(K.doctor(s.code, s.round));
+        if(act && n.doctorProtect===null){
+          n.doctorProtect = act.targetId;
+          s.lastProtected[act.targetId] = s.round;
+          n.subphase='mafia'; changed=true;
+        }
+      }
+    }
+    else if(n.subphase==='mafia'){
+      if(mafiaAlive.length===0){ n.subphase='resolve'; changed=true; }
+      else{
+        const votes={};
+        for(const m of mafiaAlive){
+          const act = await sget(K.mafiavote(s.code, s.round, m.id));
+          if(act) votes[m.id]=act.targetId;
+        }
+        n.mafiaVotes = votes;
+        const voted = mafiaAlive.every(m=>votes[m.id]);
+        if(voted){
+          const vals = Object.values(votes);
+          const allSame = vals.every(v=>v===vals[0]);
+          if(allSame){ n.mafiaTarget = vals[0]; n.subphase='resolve'; }
+        }
+        changed=true;
+      }
+    }
+    else if(n.subphase==='resolve'){
+      const victim = s.players.find(p=>p.id===n.mafiaTarget);
+      n.victimId = n.mafiaTarget;
+      n.saved = (n.doctorProtect && n.doctorProtect===n.mafiaTarget);
+      if(n.saved) s.stats.mafia.fail++; else s.stats.mafia.success++;
+      if(n.doctorProtect){
+        if(n.doctorProtect===n.mafiaTarget) s.stats.doctor.success++;
+        else s.stats.doctor.fail++;
+      }
+      if(!n.saved && victim) victim.alive=false;
+      s.log.push({round:s.round, victimId:n.victimId, saved:n.saved});
+      s.status='day-reveal';
+      s.dayRevealUntil = Date.now()+5000;
+      changed=true;
+    }
+  }
+  else if(s.status==='day-reveal'){
+    if(Date.now() >= s.dayRevealUntil){
+      // check win before voting (in case death changed balance)
+      const endCheck = checkWin(s);
+      if(endCheck){ Object.assign(s, endCheck); changed=true; }
+      else{
+        s.status='voting';
+        s.voteDeadline = Date.now() + (s.settings.voteSeconds*1000);
+        s.votes={};
+        changed=true;
+      }
+    }
+  }
+  else if(s.status==='voting'){
+    const alive = s.players.filter(p=>p.alive);
+    const votes = {...s.votes};
+    for(const p of alive){
+      if(!votes[p.id]){
+        const act = await sget(K.dayvote(s.code, s.round, p.id));
+        if(act) votes[p.id]=act.targetId;
+      }
+    }
+    s.votes = votes;
+    const allVoted = alive.every(p=>votes[p.id]);
+    const timeUp = Date.now() >= s.voteDeadline;
+    if(allVoted || timeUp){
+      // tally
+      const tally={};
+      alive.forEach(p=>{ const v=votes[p.id]; if(v) tally[v]=(tally[v]||0)+1; });
+      let maxV=0, maxId=null, tie=false;
+      for(const [id,c] of Object.entries(tally)){
+        if(c>maxV){ maxV=c; maxId=id; tie=false; }
+        else if(c===maxV){ tie=true; }
+      }
+      // citizen stat accuracy
+      alive.forEach(p=>{
+        if(p.role==='citizen' && votes[p.id]){
+          const target = s.players.find(pp=>pp.id===votes[p.id]);
+          if(target){
+            if(target.role==='mafia') s.stats.citizens.correct++;
+            else s.stats.citizens.wrong++;
+          }
+        }
+      });
+      let eliminatedId=null;
+      if(maxId && !tie){
+        const elim = s.players.find(p=>p.id===maxId);
+        if(elim){ elim.alive=false; eliminatedId=elim.id; }
+      }
+      s.log.push({type:'vote', round:s.round, eliminatedId, tie});
+      const endCheck = checkWin(s);
+      if(endCheck){ Object.assign(s, endCheck); }
+      else{
+        s.round++;
+        s.status='night';
+        s.night = newNightObj();
+      }
+      changed=true;
+    }
+  }
+
+  if(changed) await sset(K.session(s.code), s);
+  C.session = s; render();
+}
+
+function checkWin(s){
+  const alive = s.players.filter(p=>p.alive);
+  const mafiaAlive = alive.filter(p=>p.role==='mafia').length;
+  const othersAlive = alive.length - mafiaAlive;
+  if(mafiaAlive===0) return {status:'ended', winner:'citizens'};
+  if(mafiaAlive>=othersAlive) return {status:'ended', winner:'mafia'};
+  return null;
+}
+
+/* ===================== Player actions ===================== */
+async function submitOldman(targetId){
+  await sset(K.oldman(C.code, C.session.round), {targetId});
+  C.local.submitted['o'+C.session.round]=true; render();
+}
+async function submitDoctor(targetId){
+  await sset(K.doctor(C.code, C.session.round), {targetId});
+  C.local.submitted['d'+C.session.round]=true; render();
+}
+async function submitMafia(targetId){
+  await sset(K.mafiavote(C.code, C.session.round, C.myId), {targetId});
+  C.local.submitted['m'+C.session.round]=targetId; render();
+}
+async function submitDayVote(targetId){
+  await sset(K.dayvote(C.code, C.session.round, C.myId), {targetId});
+  C.local.submitted['v'+C.session.round]=targetId; render();
+}
+
+/* ===================== Rendering ===================== */
+function el(html){ const d=document.createElement('div'); d.innerHTML=html; return d.firstElementChild; }
+
+function lanternHTML(nightMode){
+  return `<div class="lantern-wrap">
+    <div class="lantern ${nightMode?'night':''}"><div class="orb"></div></div>
+    <div class="lantern-label">${nightMode?'الليل يخيّم على القرية':'قرية المافيا'}</div>
+  </div>`;
+}
+
+function render(){
+  const app = document.getElementById('app');
+  let html = '';
+
+  if(C.screen==='landing') html = screenLanding();
+  else if(C.screen==='create') html = screenCreate();
+  else if(C.screen==='join') html = screenJoin();
+  else if(C.screen==='lobby') html = screenLobby();
+  else if(C.screen==='game') html = screenGame();
+
+  app.innerHTML = html;
+  bindEvents();
+}
+
+function screenLanding(){
+  return `
+  ${lanternHTML(false)}
+  <div class="title">لعبة المافيا</div>
+  <div class="subtitle">قرية بها أسرار… من منكم يخفي سكينًا؟</div>
+  <div class="card" style="margin-top:22px;">
+    <div class="field">
+      <label>اسمك (بالعربي)</label>
+      <input type="text" id="in-name" placeholder="مثال: سالم" value="${C.name}">
+    </div>
+    <div class="field">
+      <label>كلمة المرور</label>
+      <input type="password" id="in-pass" placeholder="اكتب كلمة مرور" value="${C.password}">
+    </div>
+    <div class="errmsg">${C.err}</div>
+    <div class="row">
+      <button class="btn" data-go="create">إنشاء جلسة</button>
+      <button class="btn secondary" data-go="join">الانضمام لجلسة</button>
+    </div>
+  </div>`;
+}
+
+function screenCreate(){
+  return `
+  ${lanternHTML(false)}
+  <div class="title">إعداد الجلسة</div>
+  <div class="card" style="margin-top:16px;">
+    <div class="field">
+      <label>عدد اللاعبين في الجلسة (٤ كحد أدنى)</label>
+      <input type="number" id="set-total" min="4" max="20" value="6">
+    </div>
+    <div class="field">
+      <label>عدد أفراد المافيا</label>
+      <select id="set-mafia">
+        <option value="1">1 مافيا</option>
+        <option value="2" selected>2 مافيا</option>
+        <option value="3">3 مافيا</option>
+      </select>
+    </div>
+    <div class="toggle-row">
+      <span>تضمين بطاقة "الدكتور"</span>
+      <div class="switch on" id="toggle-doctor"><div class="knob"></div></div>
+    </div>
+    <div class="toggle-row">
+      <span>تضمين بطاقة "الشايب"</span>
+      <div class="switch on" id="toggle-oldman"><div class="knob"></div></div>
+    </div>
+    <div class="field">
+      <label>مدة التصويت (بالثواني، الحد الأقصى 300)</label>
+      <input type="number" id="set-vote" min="30" max="300" value="120">
+    </div>
+    <div class="errmsg" id="create-err">${C.err}</div>
+    <button class="btn" id="btn-confirm-create">إنشاء الجلسة</button>
+  </div>
+  <button class="link-btn" data-go="landing">رجوع</button>`;
+}
+
+function screenJoin(){
+  return `
+  ${lanternHTML(false)}
+  <div class="title">الانضمام لجلسة</div>
+  <div class="card" style="margin-top:16px;">
+    <div class="field">
+      <label>كود الجلسة</label>
+      <input type="text" id="in-code" placeholder="مثال: A1B2C" style="text-align:center;font-family:'Almarai';font-weight:800;letter-spacing:4px;font-size:20px;">
+    </div>
+    <div class="errmsg">${C.err}</div>
+    <button class="btn" id="btn-confirm-join">دخول</button>
+  </div>
+  <button class="link-btn" data-go="landing">رجوع</button>`;
+}
+
+function screenLobby(){
+  const s = C.session;
+  if(!s) return `<div class="waiting"><div class="spinner"></div>جاري الاتصال...</div>`;
+  if(s.status!=='lobby'){ C.screen='game'; return screenGame(); }
+  const st = s.settings;
+  const full = s.players.length>=st.totalPlayers;
+  return `
+  ${lanternHTML(false)}
+  <div class="title">غرفة الانتظار</div>
+  <div class="code-box" style="margin:16px 0;">${s.code}</div>
+  <div class="muted center" style="margin-bottom:16px;">شارك هذا الكود مع بقية اللاعبين للانضمام</div>
+  <div class="card">
+    <div class="row" style="margin-bottom:12px;">
+      <span class="muted">اللاعبون: ${s.players.length} / ${st.totalPlayers}</span>
+      <span class="muted" style="text-align:left;">مافيا: ${st.mafiaCount} • ${st.includeDoctor?'مع الدكتور':'بدون دكتور'} • ${st.includeOldMan?'مع الشايب':'بدون شايب'}</span>
+    </div>
+    <div class="player-list">
+      ${s.players.map(p=>`
+        <div class="player-row">
+          <span>${p.name} ${p.isHost?'<span class="pill">المضيف</span>':''} ${p.id===C.myId?'<span class="pill">أنت</span>':''}</span>
+        </div>`).join('')}
+    </div>
+  </div>
+  ${C.isHost ? `
+    <button class="btn" id="btn-start-game" ${full?'':'disabled'}>${full?'بدء اللعبة':'بانتظار اكتمال العدد'}</button>
+  ` : `<div class="waiting">بانتظار المضيف لبدء اللعبة...</div>`}
+  `;
+}
+
+function myPlayer(){
+  if(!C.session) return null;
+  return C.session.players.find(p=>p.id===C.myId);
+}
+
+function screenGame(){
+  const s = C.session;
+  if(!s) return `<div class="waiting"><div class="spinner"></div></div>`;
+  const me = myPlayer();
+  if(!me) return `<div class="waiting">حدث خطأ في بياناتك</div>`;
+
+  if(s.status==='ended') return screenEnded(s, me);
+
+  // Role reveal card (first time seeing this round, only round 1 forced; keep dismiss per round1 only)
+  if(s.round>=1 && C.local.dismissedCard < 1 && s.status!=='lobby'){
+    return screenRoleCard(me, s);
+  }
+
+  const isNight = s.status==='night';
+  let body='';
+  if(s.status==='night') body = screenNight(s, me);
+  else if(s.status==='day-reveal') body = screenDayReveal(s, me);
+  else if(s.status==='voting') body = screenVoting(s, me);
+
+  return `
+    ${lanternHTML(isNight)}
+    <div class="subtitle" style="margin-bottom:10px;">الجولة ${s.round}</div>
+    ${roleReminder(me)}
+    ${body}
+  `;
+}
+
+function roleReminder(me){
+  const r = ROLES[me.role];
+  if(!me.alive){
+    return `<div class="banner info">💀 لقد خرجت من اللعبة — يمكنك المتابعة كمشاهد</div>`;
+  }
+  let extra='';
+  if(me.role==='mafia'){
+    const teammates = C.session.players.filter(p=>p.role==='mafia' && p.id!==me.id).map(p=>p.name+(p.alive?'':' (خرج)'));
+    if(teammates.length) extra = `<div style="margin-top:6px;font-size:12px;">زملاؤك: ${teammates.join('، ')}</div>`;
+  }
+  return `<div class="banner info" style="text-align:center;">${r.icon} أنت: <b style="color:var(--ink)">${r.name}</b>${extra}</div>`;
+}
+
+function screenRoleCard(me, s){
+  const r = ROLES[me.role];
+  return `
+    <div class="role-card" style="background:${r.color};margin-top:30px;">
+      <div class="role-icon">${r.icon}</div>
+      <div class="role-name">${r.name}</div>
+      <div class="role-desc">${r.desc}</div>
+      ${me.role==='mafia' ? `<div style="margin-top:14px;font-size:13px;opacity:.9;">زملاؤك في العصابة: ${s.players.filter(p=>p.role==='mafia'&&p.id!==me.id).map(p=>p.name).join('، ')||'—'}</div>` : ''}
+    </div>
+    <div class="muted center" style="margin:14px 0;">لا تُظهر شاشتك لأحد 🤫</div>
+    <button class="btn" id="btn-dismiss-card">فهمت، ابدأ اللعب</button>
+  `;
+}
+
+function screenNight(s, me){
+  const n = s.night;
+  const alive = s.players.filter(p=>p.alive);
+  let content='';
+
+  if(n.subphase==='oldman'){
+    if(me.role==='oldman' && me.alive && s.settings.includeOldMan){
+      const already = C.local.submitted['o'+s.round];
+      if(n.oldman){
+        const t = s.players.find(p=>p.id===n.oldman.targetId);
+        content = `<div class="banner ${n.oldman.answer?'kill':'save'}">
+          سألت عن <b>${t?t.name:''}</b>: ${n.oldman.answer ? 'نعم، من المافيا 🗡️' : 'لا، ليس من المافيا ✅'}
+        </div><div class="waiting">بانتظار بقية الأدوار...</div>`;
+      } else {
+        content = `<div class="subtitle" style="margin-bottom:10px;">اختر شخصًا لتسأل عنه</div>` +
+          alive.map(p=>`
+            <button class="vote-btn" data-oldman="${p.id}" ${already?'disabled':''}>${p.name}</button>
+          `).join('');
+      }
+    } else {
+      content = `<div class="waiting"><div class="spinner"></div>الشايب يسأل عن أحد اللاعبين الآن...</div>`;
+    }
+  }
+  else if(n.subphase==='doctor'){
+    if(me.role==='doctor' && me.alive){
+      const already = C.local.submitted['d'+s.round];
+      if(n.doctorProtect){
+        const t = s.players.find(p=>p.id===n.doctorProtect);
+        content = `<div class="banner save">قررت حماية <b>${t?t.name:''}</b> هذه الليلة</div><div class="waiting">بانتظار المافيا...</div>`;
+      } else {
+        content = `<div class="subtitle" style="margin-bottom:10px;">اختر شخصًا لتحميه الليلة</div>` +
+          alive.map(p=>{
+            const cooldown = s.lastProtected[p.id]===s.round-1;
+            return `<button class="vote-btn" data-doctor="${p.id}" ${(already||cooldown)?'disabled':''}>${p.name}${cooldown?' <span class="muted">(بحاجة راحة جولة)</span>':''}</button>`;
+          }).join('');
+      }
+    } else {
+      content = `<div class="waiting"><div class="spinner"></div>الدكتور يقرر من سيحمي الليلة...</div>`;
+    }
+  }
+  else if(n.subphase==='mafia' || n.subphase==='resolve'){
+    if(me.role==='mafia' && me.alive){
+      const targets = alive.filter(p=>p.role!=='mafia');
+      const myVote = C.local.submitted['m'+s.round];
+      const votes = n.mafiaVotes||{};
+      const mafiaAlive = alive.filter(p=>p.role==='mafia');
+      content = `<div class="subtitle" style="margin-bottom:10px;">اتفقوا على الضحية</div>` +
+        targets.map(p=>{
+          const chosen = myVote===p.id;
+          return `<button class="vote-btn ${chosen?'chosen':''}" data-mafia="${p.id}">${p.name}</button>`;
+        }).join('') +
+        `<div class="muted" style="margin-top:10px;">${mafiaAlive.map(m=>`${m.name}: ${votes[m.id] ? (s.players.find(pp=>pp.id===votes[m.id])||{}).name : '...لم يختر بعد'}`).join(' | ')}</div>`;
+    } else {
+      content = `<div class="waiting"><div class="spinner"></div>المافيا تتشاور في الظلام...</div>`;
+    }
+  }
+  return content;
+}
+
+function screenDayReveal(s, me){
+  const n = s.night;
+  const victim = n.victimId ? s.players.find(p=>p.id===n.victimId) : null;
+  if(n.saved){
+    return `<div class="banner save">🚓 محاولة اغتيال فاشلة!<br><span style="font-weight:400;">حاولت المافيا قتل <b>${victim?victim.name:''}</b> لكن الدكتور أنقذه</span></div>
+    <div class="waiting">جاري بدء التصويت...</div>`;
+  } else if(victim){
+    return `<div class="banner kill">🔪 تم الاغتيال!<br><span style="font-weight:400;"><b>${victim.name}</b> قُتل الليلة الماضية</span></div>
+    <div class="waiting">جاري بدء التصويت...</div>`;
+  }
+  return `<div class="waiting">لم يحدث شيء هذه الليلة...</div>`;
+}
+
+function screenVoting(s, me){
+  const alive = s.players.filter(p=>p.alive);
+  const remain = Math.max(0, Math.ceil((s.voteDeadline - Date.now())/1000));
+  const mm = String(Math.floor(remain/60)).padStart(2,'0');
+  const ss = String(remain%60).padStart(2,'0');
+  const myVote = C.local.submitted['v'+s.round];
+  const votes = s.votes||{};
+  const tally={};
+  Object.values(votes).forEach(v=>{ tally[v]=(tally[v]||0)+1; });
+
+  let content = `<div class="timer">${mm}:${ss}</div>
+  <div class="subtitle" style="margin-bottom:14px;">ناقشوا ثم صوّتوا لإخراج أحد المشتبه بهم</div>`;
+
+  if(!me.alive){
+    content += alive.map(p=>`<div class="vote-btn"><span>${p.name}</span><span class="count-badge">${tally[p.id]||0}</span></div>`).join('');
+    return content;
+  }
+
+  content += alive.map(p=>{
+    const chosen = myVote===p.id;
+    return `<button class="vote-btn ${chosen?'chosen':''}" data-vote="${p.id}" ${myVote?'disabled':''}>
+      <span>${p.name}</span><span class="count-badge">${tally[p.id]||0}</span>
+    </button>`;
+  }).join('');
+  if(myVote) content += `<div class="waiting">تم تسجيل تصويتك، بانتظار البقية...</div>`;
+  return content;
+}
+
+function screenEnded(s, me){
+  const winnerText = s.winner==='citizens' ? '🎉 فاز المواطنون!' : '🗡️ فازت المافيا!';
+  const stat = s.stats;
+  return `
+  ${lanternHTML(false)}
+  <div class="title" style="color:${s.winner==='citizens'?'var(--good)':'var(--blood)'};">${winnerText}</div>
+  <div class="card" style="margin-top:18px;">
+    <h3 style="margin-bottom:12px;">كشف الأدوار</h3>
+    <div class="player-list">
+      ${s.players.map(p=>`<div class="player-row">
+        <span class="${p.alive?'':'dead'}">${p.name}</span>
+        <span class="tag" style="background:${ROLES[p.role].color};">${ROLES[p.role].name}</span>
+      </div>`).join('')}
+    </div>
+  </div>
+  <div class="card">
+    <h3 style="margin-bottom:12px;">الإحصائيات</h3>
+    <div class="stat-grid">
+      <div class="stat-box"><div class="num">${stat.doctor.success}</div><div class="lab">حماية ناجحة (دكتور)</div></div>
+      <div class="stat-box"><div class="num">${stat.doctor.fail}</div><div class="lab">حماية فاشلة (دكتور)</div></div>
+      <div class="stat-box"><div class="num">${stat.oldman.success}</div><div class="lab">سؤال ناجح (الشايب)</div></div>
+      <div class="stat-box"><div class="num">${stat.oldman.fail}</div><div class="lab">سؤال فاشل (الشايب)</div></div>
+      <div class="stat-box"><div class="num">${stat.mafia.success}</div><div class="lab">محاولة قتل ناجحة (مافيا)</div></div>
+      <div class="stat-box"><div class="num">${stat.mafia.fail}</div><div class="lab">محاولة قتل فاشلة (مافيا)</div></div>
+      <div class="stat-box"><div class="num">${stat.citizens.correct}</div><div class="lab">تصويت صحيح (مواطنون)</div></div>
+      <div class="stat-box"><div class="num">${stat.citizens.wrong}</div><div class="lab">تصويت خاطئ (مواطنون)</div></div>
+    </div>
+  </div>
+  `;
+}
+
+/* ===================== Event binding ===================== */
+function bindEvents(){
+  document.querySelectorAll('[data-go]').forEach(b=>{
+    b.onclick = ()=>{
+      C.name = document.getElementById('in-name')?.value?.trim() || C.name;
+      C.password = document.getElementById('in-pass')?.value?.trim() || C.password;
+      const target = b.getAttribute('data-go');
+      if((target==='create'||target==='join')){
+        if(!C.name || !C.password){ setScreen('landing','الرجاء إدخال الاسم وكلمة المرور'); return; }
+      }
+      setScreen(target);
+    };
+  });
+
+  const btnCreate = document.getElementById('btn-confirm-create');
+  if(btnCreate) btnCreate.onclick = async ()=>{
+    const total = parseInt(document.getElementById('set-total').value,10);
+    const mafiaCount = parseInt(document.getElementById('set-mafia').value,10);
+    const includeDoctor = document.getElementById('toggle-doctor').classList.contains('on');
+    const includeOldMan = document.getElementById('toggle-oldman').classList.contains('on');
+    let voteSeconds = parseInt(document.getElementById('set-vote').value,10);
+    voteSeconds = Math.min(300, Math.max(30, voteSeconds||120));
+    const minNeeded = Math.max(4, mafiaCount + (includeDoctor?1:0) + (includeOldMan?1:0) + 1); // +1 citizen min
+    if(!total || total<minNeeded){
+      document.getElementById('create-err').textContent = `عدد اللاعبين يجب أن يكون ${minNeeded} على الأقل بهذه الإعدادات`;
+      return;
+    }
+    await createSession({totalPlayers:total, mafiaCount, includeDoctor, includeOldMan, voteSeconds});
+  };
+
+  const toggleOldman = document.getElementById('toggle-oldman');
+  if(toggleOldman) toggleOldman.onclick = ()=>{ toggleOldman.classList.toggle('on'); };
+  const toggleDoctor = document.getElementById('toggle-doctor');
+  if(toggleDoctor) toggleDoctor.onclick = ()=>{ toggleDoctor.classList.toggle('on'); };
+
+  const btnJoin = document.getElementById('btn-confirm-join');
+  if(btnJoin) btnJoin.onclick = async ()=>{
+    const code = document.getElementById('in-code').value;
+    if(!code) return;
+    await joinSession(code);
+  };
+
+  const btnStart = document.getElementById('btn-start-game');
+  if(btnStart) btnStart.onclick = async ()=>{ await startGame(); };
+
+  const btnDismiss = document.getElementById('btn-dismiss-card');
+  if(btnDismiss) btnDismiss.onclick = ()=>{ C.local.dismissedCard=1; render(); };
+
+  document.querySelectorAll('[data-oldman]').forEach(b=>{
+    b.onclick = ()=>submitOldman(b.getAttribute('data-oldman'));
+  });
+  document.querySelectorAll('[data-doctor]').forEach(b=>{
+    b.onclick = ()=>submitDoctor(b.getAttribute('data-doctor'));
+  });
+  document.querySelectorAll('[data-mafia]').forEach(b=>{
+    b.onclick = ()=>submitMafia(b.getAttribute('data-mafia'));
+  });
+  document.querySelectorAll('[data-vote]').forEach(b=>{
+    b.onclick = ()=>submitDayVote(b.getAttribute('data-vote'));
+  });
+}
+
+/* ===================== Local ticking for timers (voting countdown) ===================== */
+tickTimer = setInterval(()=>{
+  if(C.session && C.session.status==='voting'){ render(); }
+}, 1000);
+
+render();
+</script>
+</body>
+</html>
